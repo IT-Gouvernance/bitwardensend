@@ -412,7 +412,7 @@
 
 {# Runs after the form exists in the DOM, so the initial state is applied whether the
    tab was loaded with the page or injected by AJAX. #}
-<script>
+<script nonce="{{ csp_nonce() }}">
    pluginBitwardensendToggleSendDriver();
    pluginBitwardensendSyncNativeRegion();
 </script>

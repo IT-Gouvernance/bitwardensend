@@ -892,5 +892,21 @@
         if (secretButton) {
             window.pluginBitwardensendGenerateSecret(secretButton);
         }
+
+        // "Bitwarden Sends" tab (list.html.twig): CSP blocks inline
+        // onclick="..." attributes, so these three actions are read back
+        // from data-bws-* attributes instead.
+        const dialogButton = event.target.closest && event.target.closest('[data-bws-action="open-dialog"]');
+        if (dialogButton) {
+            window.pluginBitwardensendDialog(dialogButton.dataset.bwsItemtype, dialogButton.dataset.bwsItemsId);
+        }
+        const copyButton = event.target.closest && event.target.closest('[data-bws-action="copy"]');
+        if (copyButton) {
+            window.pluginBitwardensendCopy(copyButton, copyButton.dataset.bwsCopyValue);
+        }
+        const confirmButton = event.target.closest && event.target.closest('[data-bws-action="confirm"]');
+        if (confirmButton) {
+            window.pluginBitwardensendConfirm(confirmButton);
+        }
     });
 })();

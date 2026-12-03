@@ -5,6 +5,16 @@ All notable changes to this plugin are documented here. Format loosely follows
 [docs/README_TECHNICAL.md](docs/README_TECHNICAL.md) for why the version string matters
 beyond being a label).
 
+## [Unreleased]
+
+### Changed
+
+- Declared the plugin compatible with GLPI's Content-Security-Policy
+  (`csp_compliant`, GLPI 11.0.15/12.0.4+): every inline `<script>` now
+  carries the page nonce, and the "Bitwarden Sends" tab's remaining
+  `onclick="..."` attributes were replaced with delegated listeners reading
+  `data-bws-*` attributes instead.
+
 ## [1.1.2] - 2026-11-25
 
 ### Fixed
