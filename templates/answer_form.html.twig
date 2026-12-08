@@ -59,7 +59,7 @@
    </div>
 </form>
 
-<script>
+<script nonce="{{ csp_nonce() }}">
    // Scoped to this very <form> (its immediately preceding sibling), not the
    // whole document: the "Bitwarden Sends" tab's own modal (see
    // form.html.twig) can be open in the same page at the same time, and

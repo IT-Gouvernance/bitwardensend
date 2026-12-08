@@ -91,12 +91,13 @@ function plugin_init_bitwardensend(): void
 function plugin_version_bitwardensend(): array
 {
     return [
-        'name'         => 'Bitwarden Send',
-        'version'      => PLUGIN_BITWARDENSEND_VERSION,
-        'author'       => '<a href="https://www.it-gouvernance.fr/">IT Gouvernance</a>',
-        'license'      => 'GPLv3+',
-        'homepage'     => 'https://www.it-gouvernance.fr/',
-        'requirements' => [
+        'name'           => 'Bitwarden Send',
+        'version'        => PLUGIN_BITWARDENSEND_VERSION,
+        'author'         => '<a href="https://www.it-gouvernance.fr/">IT Gouvernance</a>',
+        'license'        => 'GPLv3+',
+        'homepage'       => 'https://www.it-gouvernance.fr/',
+        'csp_compliant'  => true,
+        'requirements'   => [
             'glpi' => [
                 'min' => PLUGIN_BITWARDENSEND_MIN_GLPI,
                 'max' => PLUGIN_BITWARDENSEND_MAX_GLPI,

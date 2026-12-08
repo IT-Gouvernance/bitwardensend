@@ -31,7 +31,7 @@
    {% if can_create %}
       <div class="mb-3">
          <button type="button" class="btn btn-primary"
-                 onclick="pluginBitwardensendDialog('{{ item.getType() }}', {{ item.getID() }});">
+                 data-bws-action="open-dialog" data-bws-itemtype="{{ item.getType() }}" data-bws-items-id="{{ item.getID() }}">
             <i class="ti ti-shield-lock me-1"></i>{{ __('New Bitwarden Send', 'bitwardensend') }}
          </button>
       </div>
@@ -68,7 +68,7 @@
                      {% endif %}
                      {% if send.access_url %}
                         <button type="button" class="btn btn-sm btn-icon btn-ghost-secondary ms-1"
-                                onclick="pluginBitwardensendCopy(this, '{{ send.access_url|e('js') }}');"
+                                data-bws-action="copy" data-bws-copy-value="{{ send.access_url }}"
                                 title="{{ __('Copy link', 'bitwardensend') }}">
                            <i class="ti ti-copy"></i>
                         </button>
@@ -103,7 +103,7 @@
                                       data-bws-message="{{ __('The link will no longer be viewable. This cannot be undone.', 'bitwardensend') }}"
                                       data-bws-confirm="{{ __('Revoke', 'bitwardensend') }}"
                                       data-bws-cancel="{{ __('Cancel') }}"
-                                      onclick="pluginBitwardensendConfirm(this);">
+                                      data-bws-action="confirm">
                                  <i class="ti ti-ban"></i>
                               </button>
                            </form>
@@ -120,7 +120,7 @@
                                       data-bws-message="{{ __('This only removes the record from GLPI. This cannot be undone.', 'bitwardensend') }}"
                                       data-bws-confirm="{{ __('Delete') }}"
                                       data-bws-cancel="{{ __('Cancel') }}"
-                                      onclick="pluginBitwardensendConfirm(this);">
+                                      data-bws-action="confirm">
                                  <i class="ti ti-trash"></i>
                               </button>
                            </form>

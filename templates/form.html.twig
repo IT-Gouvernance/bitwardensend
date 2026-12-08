@@ -70,7 +70,7 @@
    whole document: the ticket timeline's own inline answer form (see
    answer_form.html.twig) can be present in the same page at the same time,
    and every bws_* id is now unique per render - see _send_form_fields.html.twig. #}
-<script>
+<script nonce="{{ csp_nonce() }}">
    (function () {
       var scope = document.currentScript.previousElementSibling;
       window.pluginBitwardensendUpdateFollowupPreview(scope);
