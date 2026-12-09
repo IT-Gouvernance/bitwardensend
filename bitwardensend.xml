@@ -24,6 +24,11 @@
    </authors>
    <versions>
       <version>
+         <num>1.1.4</num>
+         <compatibility>~12.0</compatibility>
+         <download_url>https://github.com/IT-Gouvernance/bitwardensend/releases/download/1.1.4/glpi-bitwardensend-1.1.4.tar.bz2</download_url>
+      </version>
+      <version>
          <num>1.1.3</num>
          <compatibility>~12.0</compatibility>
          <download_url>https://github.com/IT-Gouvernance/bitwardensend/releases/download/1.1.3/glpi-bitwardensend-1.1.3.tar.bz2</download_url>
