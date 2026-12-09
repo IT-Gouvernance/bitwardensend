@@ -969,13 +969,13 @@
      * exactly when TinyMCE (or anything else) settles, instead of guessing.
      */
     function pluginBitwardensendWatchAnswerBlockScroll(answerBlock) {
-        const reassertScrollToStart = function () {
+        const reassertScrollToStart = () => {
             // First attempt right away — setInterval's own first tick only
             // fires after its delay, which would otherwise leave the scroll
             // doing nothing for the first 400ms after the click.
             answerBlock.scrollIntoView({ block: 'start', behavior: 'smooth' });
             let attempts = 1;
-            const interval = window.setInterval(function () {
+            const interval = window.setInterval(() => {
                 answerBlock.scrollIntoView({ block: 'start', behavior: 'smooth' });
                 attempts++;
                 if (attempts >= 6) {
@@ -991,7 +991,7 @@
         // Fallback: watch the "show" class itself rather than trust that
         // event firing, for whatever actually toggles this collapse open.
         let wasShown = answerBlock.classList.contains('show');
-        new MutationObserver(function () {
+        new MutationObserver(() => {
             const isShown = answerBlock.classList.contains('show');
             if (isShown && !wasShown) {
                 reassertScrollToStart();
