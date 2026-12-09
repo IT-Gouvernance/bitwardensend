@@ -46,11 +46,9 @@
         if (typeof glpi_ajax_dialog === 'function') {
             // No initialization call here: the dialog's own content (and the
             // <form> it will contain) does not exist yet at this point - the
-            // AJAX request above hasn't returned. form.html.twig's own
-            // trailing <script> runs that initialization once its content is
-            // actually inserted (glpi_ajax_dialog's jQuery-based insertion
-            // does execute embedded <script> tags, unlike a plain innerHTML
-            // assignment - see the fallback branch below for that case).
+            // AJAX request above hasn't returned. pluginBitwardensendWatch's
+            // MutationObserver picks up the <form> as soon as glpi_ajax_dialog
+            // inserts it, wherever that lands in the DOM.
             glpi_ajax_dialog({
                 url: url,
                 params: { itemtype: itemtype, items_id: items_id },
@@ -91,13 +89,12 @@
             .then((response) => { return response.text(); })
             .then((html) => {
                 modalEl.querySelector('.modal-body').innerHTML = html;
-                // A <script> tag set through innerHTML never runs, unlike the
-                // glpi_ajax_dialog path above (also means GLPI's own TinyMCE
-                // bootstrap script for the followup field won't run here either —
-                // it stays a plain textarea in this fallback, still functional).
-                const scope = modalEl.querySelector('.plugin-bitwardensend-form');
-                window.pluginBitwardensendStartFollowupPreviewPolling(scope);
-                window.pluginBitwardensendInitEmailsSelect(scope);
+                // No explicit init call needed here: pluginBitwardensendWatch's
+                // MutationObserver picks up the <form> this innerHTML
+                // assignment just inserted. It does mean GLPI's own TinyMCE
+                // bootstrap script for the followup field won't run in this
+                // fallback (innerHTML never executes <script> tags) — it
+                // stays a plain textarea here, still functional.
             })
             .catch(() => {
                 modalEl.querySelector('.modal-body').innerHTML =
@@ -908,5 +905,119 @@
         if (confirmButton) {
             window.pluginBitwardensendConfirm(confirmButton);
         }
+    });
+
+    /**
+     * Runs init(element) once for every element matching selector already in
+     * the page, then again for every later match — however it was inserted
+     * (full page load, a GLPI tab's AJAX reload, glpi_ajax_dialog's jQuery
+     * insertion, or this plugin's own innerHTML fallback in
+     * pluginBitwardensendDialog). Marks each element so it is only
+     * initialized once, even if it briefly leaves and re-enters the DOM.
+     *
+     * Replaces the old per-template inline <script> tags: GLPI's
+     * Content-Security-Policy support (see setup.php's csp_compliant) blocks
+     * inline scripts without a per-request nonce, and Twig resolves a
+     * csp_nonce() call at template-compile time, which used to hard-crash
+     * every page this plugin renders on a GLPI version that doesn't register
+     * that function yet. Watching for stable markers instead needs no nonce
+     * at all, following the same pattern other GLPI plugins use (e.g.
+     * https://github.com/pluginsGLPI/credit/commit/ae7c45792f928cd7aca73fbb5ed5d336cc2e8123).
+     */
+    function pluginBitwardensendWatch(selector, init) {
+        const tryInit = (el) => {
+            if (el.dataset.bwsReady) {
+                return;
+            }
+            el.dataset.bwsReady = '1';
+            init(el);
+        };
+
+        Array.prototype.forEach.call(document.querySelectorAll(selector), tryInit);
+
+        new MutationObserver((mutations) => {
+            mutations.forEach((mutation) => {
+                Array.prototype.forEach.call(mutation.addedNodes, (node) => {
+                    if (node.nodeType !== 1) {
+                        return;
+                    }
+                    if (node.matches && node.matches(selector)) {
+                        tryInit(node);
+                    }
+                    if (node.querySelectorAll) {
+                        Array.prototype.forEach.call(node.querySelectorAll(selector), tryInit);
+                    }
+                });
+            });
+        }).observe(document.body, { childList: true, subtree: true });
+    }
+
+    /**
+     * GLPI opens the timeline's answer form via Bootstrap collapse on the
+     * surrounding "new-PluginBitwardensendSend-block" element (see
+     * Send::getTimelineAnswerActions — that id comes from the 'class' this
+     * plugin registers there). Without this, the browser tends to land the
+     * viewport on whatever part of the newly-expanded, fairly tall form ends
+     * up under the click point — usually its bottom half, not its start.
+     *
+     * A single scroll attempt, however it was timed, still landed low in the
+     * form (confirmed: the "show" class does flip correctly on open) — the
+     * likely culprit is the followup field's TinyMCE editor initializing
+     * asynchronously further down the form and nudging the scroll position
+     * once its iframe swaps in, after any one-shot attempt already ran.
+     * Re-asserting the scroll for a few seconds wins that race regardless of
+     * exactly when TinyMCE (or anything else) settles, instead of guessing.
+     */
+    function pluginBitwardensendWatchAnswerBlockScroll(answerBlock) {
+        const reassertScrollToStart = () => {
+            // First attempt right away — setInterval's own first tick only
+            // fires after its delay, which would otherwise leave the scroll
+            // doing nothing for the first 400ms after the click.
+            answerBlock.scrollIntoView({ block: 'start', behavior: 'smooth' });
+            let attempts = 1;
+            const interval = window.setInterval(() => {
+                answerBlock.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                attempts++;
+                if (attempts >= 6) {
+                    window.clearInterval(interval);
+                }
+            }, 400);
+        };
+
+        // Primary path, if this collapse is in fact driven through
+        // Bootstrap's own JS component.
+        answerBlock.addEventListener('shown.bs.collapse', reassertScrollToStart);
+
+        // Fallback: watch the "show" class itself rather than trust that
+        // event firing, for whatever actually toggles this collapse open.
+        let wasShown = answerBlock.classList.contains('show');
+        new MutationObserver(() => {
+            const isShown = answerBlock.classList.contains('show');
+            if (isShown && !wasShown) {
+                reassertScrollToStart();
+            }
+            wasShown = isShown;
+        }).observe(answerBlock, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    // Covers both renders of the shared form partial (the "Bitwarden Sends"
+    // tab's own modal, and the ticket timeline's inline answer form) — every
+    // bws_* id is unique per render, see _send_form_fields.html.twig.
+    pluginBitwardensendWatch('.plugin-bitwardensend-form', (form) => {
+        window.pluginBitwardensendUpdateFollowupPreview(form);
+        window.pluginBitwardensendStartFollowupPreviewPolling(form);
+        window.pluginBitwardensendInitEmailsSelect(form);
+
+        const answerBlock = form.closest('#new-PluginBitwardensendSend-block');
+        if (answerBlock) {
+            pluginBitwardensendWatchAnswerBlockScroll(answerBlock);
+        }
+    });
+
+    // Config tab: applies the initial show/hide state, whether the tab was
+    // loaded with the page or injected by AJAX.
+    pluginBitwardensendWatch('#cfg_send_driver', () => {
+        window.pluginBitwardensendToggleSendDriver();
+        window.pluginBitwardensendSyncNativeRegion();
     });
 })();

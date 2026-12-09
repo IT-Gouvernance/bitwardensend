@@ -5,6 +5,20 @@ All notable changes to this plugin are documented here. Format loosely follows
 [docs/README_TECHNICAL.md](docs/README_TECHNICAL.md) for why the version string matters
 beyond being a label).
 
+## [Unreleased]
+
+### Fixed
+
+- The 1.1.3 CSP-compliance change called Twig's `csp_nonce()` function
+  directly in every inline `<script>` tag. That function only exists on
+  GLPI 11.0.15/12.0.4+, and Twig resolves function names at template-compile
+  time, so on any older GLPI 12.0.x install the plugin's templates failed to
+  compile at all ("Unknown 'csp_nonce' function"), breaking the Send form,
+  its timeline answer panel and the config page outright. The 3 inline
+  `<script>` tags are now gone entirely: their initialization runs from the
+  plugin's already-loaded JS file instead, triggered by a `MutationObserver`
+  watching for the form/config markup to appear — no nonce needed at all.
+
 ## [1.1.3] - 2026-12-08
 
 ### Changed
